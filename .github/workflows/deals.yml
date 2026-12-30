@@ -1,0 +1,27 @@
+name: deals
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: update deals
+        env:
+          PLATPRICES_KEY: ${{ secrets.PLATPRICES_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$PLATPRICES_KEY" ]; then echo "no key yet"; exit 0; fi
+          python3 fetch_deals.py
+          git config user.name "deals-bot"
+          git config user.email "deals-bot@users.noreply.github.com"
+          git add deals.json
+          git diff --cached --quiet && exit 0
+          git commit -m "update deals"
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
